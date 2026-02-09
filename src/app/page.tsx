@@ -22,7 +22,7 @@ interface Failure {
 
 interface TestResult {
   spec: string;
-  type: 'spectral' | 'schemathesis';
+  type: 'spectral' | 'schemathesis' | 'oasdiff';
   success: boolean;
   summary: {
     errors?: number;
@@ -42,7 +42,7 @@ interface TestResult {
 
 interface RunningTest {
   spec: string;
-  type: 'spectral' | 'schemathesis';
+  type: 'spectral' | 'schemathesis' | 'oasdiff';
   status: string;
   phase?: string;
   output: OutputLine[];
@@ -128,7 +128,7 @@ export default function Dashboard() {
     }
   }
 
-  async function runTest(type: 'spectral' | 'schemathesis') {
+  async function runTest(type: 'spectral' | 'schemathesis' | 'oasdiff') {
     if (!selectedSpec || runningTest) return;
 
     const startTime = new Date();
@@ -244,7 +244,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-white">API Test Dashboard</h1>
-                <p className="text-sm text-slate-400">OpenAPI Linting & Schemathesis</p>
+                <p className="text-sm text-slate-400">OpenAPI Linting, Contract Testing & Breaking Changes</p>
               </div>
             </div>
 
@@ -308,6 +308,28 @@ export default function Dashboard() {
                     <li>• Tests all endpoints automatically</li>
                     <li>• Detects response validation errors</li>
                     <li>• Finds edge cases and crashes</li>
+                  </ul>
+                </InfoTooltip>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => runTest('oasdiff')}
+                  disabled={runningTest !== null}
+                  className="group relative px-5 py-2.5 bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 disabled:from-slate-700 disabled:to-slate-700 rounded-xl text-sm font-medium text-white transition-all disabled:cursor-not-allowed shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 disabled:shadow-none"
+                >
+                  <span className="flex items-center gap-2">
+                    {runningTest?.type === 'oasdiff' ? <Spinner /> : <OasdiffIcon />}
+                    oasdiff
+                  </span>
+                </button>
+                <InfoTooltip>
+                  <strong className="text-orange-400">oasdiff</strong> detects breaking API changes by comparing your current spec against the baseline on origin/develop.
+                  <ul className="mt-2 space-y-1 text-slate-400">
+                    <li>• Compares against origin/develop baseline</li>
+                    <li>• Detects removed endpoints or fields</li>
+                    <li>• Finds incompatible type changes</li>
+                    <li>• Reports errors, warnings, and info</li>
                   </ul>
                 </InfoTooltip>
               </div>
@@ -508,6 +530,14 @@ function TestIcon() {
   );
 }
 
+function OasdiffIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+    </svg>
+  );
+}
+
 function InfoTooltip({ children }: { children: React.ReactNode }) {
   const [show, setShow] = useState(false);
 
@@ -602,7 +632,7 @@ function EmptyState() {
       </div>
       <h3 className="text-xl font-semibold text-white mb-2">No test results yet</h3>
       <p className="text-slate-500 max-w-sm mx-auto">
-        Select an OpenAPI spec and click <span className="text-blue-400">Spectral</span> or <span className="text-emerald-400">Schemathesis</span> to run your first test
+        Select an OpenAPI spec and click <span className="text-blue-400">Spectral</span>, <span className="text-emerald-400">Schemathesis</span>, or <span className="text-orange-400">oasdiff</span> to run your first test
       </p>
     </div>
   );
@@ -642,6 +672,8 @@ function ResultCard({ result, onViewReport }: { result: TestResult; onViewReport
               <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold uppercase tracking-wide ${
                 result.type === 'spectral'
                   ? 'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20'
+                  : result.type === 'oasdiff'
+                  ? 'bg-orange-500/10 text-orange-400 ring-1 ring-orange-500/20'
                   : 'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20'
               }`}>
                 {result.type}
@@ -686,6 +718,12 @@ function ResultCard({ result, onViewReport }: { result: TestResult; onViewReport
             <StatPill label="Warnings" value={result.summary.warnings || 0} color="amber" />
             <StatPill label="Info" value={result.summary.info || 0} color="blue" />
             <StatPill label="Hints" value={result.summary.hints || 0} color="slate" />
+          </>
+        ) : result.type === 'oasdiff' ? (
+          <>
+            <StatPill label="Errors" value={result.summary.errors || 0} color="red" />
+            <StatPill label="Warnings" value={result.summary.warnings || 0} color="amber" />
+            <StatPill label="Info" value={result.summary.info || 0} color="orange" />
           </>
         ) : (
           <>
@@ -746,6 +784,7 @@ function StatPill({ label, value, color }: { label: string; value: number; color
     red: 'bg-red-500/10 text-red-400 ring-red-500/20',
     amber: 'bg-amber-500/10 text-amber-400 ring-amber-500/20',
     blue: 'bg-blue-500/10 text-blue-400 ring-blue-500/20',
+    orange: 'bg-orange-500/10 text-orange-400 ring-orange-500/20',
     emerald: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/20',
     slate: 'bg-slate-500/10 text-slate-400 ring-slate-500/20',
   };
