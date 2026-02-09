@@ -1,11 +1,12 @@
 # API Test Dashboard
 
-A local web dashboard for running OpenAPI linting and contract tests against your API specs. Built with Next.js, it provides a single interface to run [Spectral](https://github.com/stoplightio/spectral) and [Schemathesis](https://github.com/schemathesis/schemathesis) tests with real-time streaming output and HTML report viewing.
+A local web dashboard for running OpenAPI linting, contract tests, and breaking change detection against your API specs. Built with Next.js, it provides a single interface to run [Spectral](https://github.com/stoplightio/spectral), [Schemathesis](https://github.com/schemathesis/schemathesis), and [oasdiff](https://github.com/Tufin/oasdiff) with real-time streaming output and HTML report viewing.
 
 ## What it does
 
 - **Spectral** -- Lints your OpenAPI specification files against best practices and rules. Reports errors, warnings, info, and hints about your spec quality (naming conventions, missing descriptions, schema issues, etc.).
 - **Schemathesis** -- Runs property-based contract tests against a live API using your OpenAPI spec. Generates random test data, hits all endpoints, and detects response validation errors, edge cases, and crashes. Runs through four phases: Examples, Coverage, Fuzzing, and Stateful testing.
+- **oasdiff** -- Detects breaking API changes by comparing your current spec against the baseline on `origin/develop`. Reports removed endpoints, incompatible type changes, and other backwards-incompatible modifications.
 
 Test results stream in real-time, are persisted in the browser across sessions, and HTML reports can be viewed directly in the dashboard.
 
@@ -16,6 +17,10 @@ Test results stream in real-time, are persisted in the browser across sessions, 
 - **Schemathesis** -- A Python CLI tool, must be installed separately:
   ```bash
   pip install schemathesis
+  ```
+- **oasdiff** -- A Go CLI tool for diffing OpenAPI specs. Install via:
+  ```bash
+  go install github.com/tufin/oasdiff@latest
   ```
 - **OpenAPI spec files** -- Your `.json` OpenAPI specs in a local directory.
 - **A running API** -- Schemathesis tests require a live API to test against.
@@ -46,6 +51,9 @@ Test results stream in real-time, are persisted in the browser across sessions, 
    # Path to the schemathesis binary
    SCHEMATHESIS_PATH=/path/to/schemathesis
 
+   # Path to the oasdiff binary
+   OASDIFF_PATH=/path/to/oasdiff
+
    # Base URL of the API to test against (used by schemathesis)
    API_BASE_URL=http://localhost/api.php
 
@@ -70,7 +78,7 @@ Test results stream in real-time, are persisted in the browser across sessions, 
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Select a spec from the dropdown, then click **Spectral** or **Schemathesis** to run tests.
+Open [http://localhost:3000](http://localhost:3000). Select a spec from the dropdown, then click **Spectral**, **Schemathesis**, or **oasdiff** to run tests.
 
 ### Before running tests
 
@@ -90,6 +98,7 @@ This ensures the `.json` spec files in your `SPECS_DIR` reflect the latest API c
 | `SPECS_DIR` | Path to directory containing OpenAPI `.json` spec files | Yes |
 | `REPORTS_DIR` | Path to directory where test reports are saved | Yes |
 | `SCHEMATHESIS_PATH` | Absolute path to the `schemathesis` binary | Yes (for schemathesis tests) |
+| `OASDIFF_PATH` | Absolute path to the `oasdiff` binary | Yes (for oasdiff tests) |
 | `API_BASE_URL` | Base URL of the live API to test | Yes (for schemathesis tests) |
 | `PROJECT_CWD` | Working directory used when spawning test processes | Yes |
 
